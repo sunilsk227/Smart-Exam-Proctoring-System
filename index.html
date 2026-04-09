@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ProctorAI — Smart Exam Proctoring System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#050c18;--bg2:#0a1628;--bg3:#0d1f3c;--surface:#112240;--surface2:#162c50;
+      --border:#1e3a5f;--cyan:#00e5ff;--cyan2:#00b4cc;--green:#00ff9d;--amber:#ffb700;
+      --red:#ff3d57;--text:#cdd6f4;--text-dim:#6b7db3;--text-faint:#2e4070;--white:#ffffff;
+      --font-body:'Outfit',sans-serif;--font-mono:'Space Mono',monospace;
+      --radius:12px;--radius-lg:20px;--shadow:0 8px 32px rgba(0,0,0,.5);
+      --glow-cyan:0 0 20px rgba(0,229,255,.25);--glow-green:0 0 20px rgba(0,255,157,.2);
+      --transition:all .3s cubic-bezier(.4,0,.2,1);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+    a{text-decoration:none;color:inherit}ul{list-style:none}
+    section{scroll-margin-top:70px}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--text-faint) 1px,transparent 1px),linear-gradient(90deg,var(--text-faint) 1px,transparent 1px);background-size:40px 40px;opacity:.06;pointer-events:none;z-index:0}
+    .container{max-width:1140px;margin:0 auto;padding:0 24px}
+    .section-pad{padding:96px 0}
+    .tag{font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;display:block}
+    .section-title{font-size:clamp(28px,4vw,44px);font-weight:800;color:var(--white);line-height:1.15;margin-bottom:16px}
+    .section-subtitle{color:var(--text-dim);font-size:16px;max-width:560px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:8px;font-family:var(--font-body);font-weight:600;font-size:15px;cursor:pointer;border:none;transition:var(--transition);position:relative;overflow:hidden}
+    .btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.08);opacity:0;transition:opacity .2s}
+    .btn:hover::after{opacity:1}
+    .btn-primary{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#000;box-shadow:var(--glow-cyan)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 32px rgba(0,229,255,.45)}
+    .btn-outline{background:transparent;color:var(--cyan);border:1.5px solid var(--cyan)}
+    .btn-outline:hover{background:rgba(0,229,255,.08);transform:translateY(-2px)}
+    .btn-green{background:linear-gradient(135deg,var(--green),#00cc7a);color:#000;font-weight:700;box-shadow:var(--glow-green)}
+    .btn-green:hover{transform:translateY(-2px);box-shadow:0 0 32px rgba(0,255,157,.4)}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:50px;font-size:12px;font-weight:600;font-family:var(--font-mono)}
+    .badge-green{background:rgba(0,255,157,.12);color:var(--green);border:1px solid rgba(0,255,157,.3)}
+    .badge-amber{background:rgba(255,183,0,.12);color:var(--amber);border:1px solid rgba(255,183,0,.3)}
+    .badge-red{background:rgba(255,61,87,.12);color:var(--red);border:1px solid rgba(255,61,87,.3)}
+    .badge-cyan{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.25)}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+    .dot-green{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse-green 2s infinite}
+    .dot-amber{background:var(--amber);box-shadow:0 0 6px var(--amber);animation:pulse-amber 1.5s infinite}
+    .dot-red{background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse-red 1s infinite}
+    @keyframes pulse-green{0%,100%{opacity:1}50%{opacity:.4}}
+    @keyframes pulse-amber{0%,100%{opacity:1}50%{opacity:.35}}
+    @keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.3}}
+    /* NAVBAR */
+    #navbar{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 24px;height:68px;display:flex;align-items:center;background:rgba(5,12,24,.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);transition:var(--transition)}
+    .nav-inner{max-width:1140px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between}
+    .nav-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--white)}
+    .nav-logo .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+    .nav-logo span{color:var(--cyan)}
+    .nav-links{display:flex;align-items:center;gap:6px}
+    .nav-links a{padding:7px 14px;border-radius:8px;font-size:14px;font-weight:500;color:var(--text-dim);transition:var(--transition)}
+    .nav-links a:hover{color:var(--white);background:rgba(255,255,255,.05)}
+    .nav-links a.active{color:var(--cyan)}
+    .nav-cta{margin-left:8px}
+    #hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px}
+    #hamburger span{display:block;width:24px;height:2px;background:var(--text);border-radius:2px;transition:var(--transition)}
+    #hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    #hamburger.open span:nth-child(2){opacity:0}
+    #hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+    #mobile-menu{display:none;position:fixed;top:68px;left:0;right:0;background:rgba(5,12,24,.98);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);z-index:999;padding:16px 24px 24px;flex-direction:column;gap:4px}
+    #mobile-menu.open{display:flex}
+    #mobile-menu a{padding:12px 16px;border-radius:8px;color:var(--text);font-size:15px;font-weight:500;transition:var(--transition)}
+    #mobile-menu a:hover{background:var(--surface);color:var(--cyan)}
+    /* HERO */
+    #home{padding-top:140px;padding-bottom:100px;position:relative;overflow:hidden}
+    .hero-glow{position:absolute;top:-100px;left:50%;transform:translateX(-50%);width:700px;height:700px;background:radial-gradient(circle,rgba(0,229,255,.08) 0%,transparent 65%);pointer-events:none}
+    .hero-content{position:relative;z-index:1;text-align:center;max-width:760px;margin:0 auto}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.2);font-size:13px;font-family:var(--font-mono);color:var(--cyan);margin-bottom:28px;animation:fade-down .6s ease both}
+    .hero-title{font-size:clamp(36px,6vw,72px);font-weight:800;color:var(--white);line-height:1.1;margin-bottom:20px;animation:fade-up .7s .1s ease both}
+    .hero-title .highlight{background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .hero-desc{font-size:18px;color:var(--text-dim);max-width:580px;margin:0 auto 40px;line-height:1.7;animation:fade-up .7s .2s ease both}
+    .hero-actions{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;animation:fade-up .7s .3s ease both}
+    .hero-stats{display:flex;align-items:center;justify-content:center;gap:48px;margin-top:72px;flex-wrap:wrap;animation:fade-up .7s .4s ease both}
+    .stat-item{text-align:center}
+    .stat-num{font-size:32px;font-weight:800;color:var(--white);font-family:var(--font-mono);display:block}
+    .stat-num span{color:var(--cyan)}
+    .stat-label{font-size:12px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase}
+    .stat-divider{width:1px;height:48px;background:var(--border)}
+    @keyframes fade-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fade-down{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+    /* FEATURES */
+    #features{background:var(--bg2)}
+    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:20px;margin-top:56px}
+    .feat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;transition:var(--transition);position:relative;overflow:hidden}
+    .feat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:linear-gradient(90deg,var(--cyan),var(--green));opacity:0;transition:opacity .3s}
+    .feat-card:hover{border-color:rgba(0,229,255,.3);transform:translateY(-6px);box-shadow:var(--shadow),0 0 24px rgba(0,229,255,.1)}
+    .feat-card:hover::before{opacity:1}
+    .feat-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px}
+    .feat-icon.cyan{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.25)}
+    .feat-icon.green{background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.25)}
+    .feat-icon.amber{background:rgba(255,183,0,.1);border:1px solid rgba(255,183,0,.25)}
+    .feat-icon.red{background:rgba(255,61,87,.1);border:1px solid rgba(255,61,87,.25)}
+    .feat-title{font-size:17px;font-weight:700;color:var(--white);margin-bottom:8px}
+    .feat-desc{font-size:14px;color:var(--text-dim);line-height:1.65;margin-bottom:16px}
+    .cam-placeholder{background:var(--bg);border-radius:10px;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--border);position:relative;overflow:hidden}
+    .cam-placeholder::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,229,255,.03),transparent);pointer-events:none}
+    .cam-corner{position:absolute;width:16px;height:16px;border-color:var(--cyan);border-style:solid}
+    .cam-corner.tl{top:8px;left:8px;border-width:2px 0 0 2px}
+    .cam-corner.tr{top:8px;right:8px;border-width:2px 2px 0 0}
+    .cam-corner.bl{bottom:8px;left:8px;border-width:0 0 2px 2px}
+    .cam-corner.br{bottom:8px;right:8px;border-width:0 2px 2px 0}
+    .cam-icon-big{font-size:32px;margin-bottom:6px;opacity:.4}
+    .cam-text{font-size:11px;color:var(--text-dim);font-family:var(--font-mono)}
+    .cam-live{position:absolute;top:10px;right:10px}
+    .eye-viz{background:var(--bg);border-radius:10px;padding:16px;border:1px solid var(--border);display:flex;align-items:center;gap:16px}
+    .eye-circle{width:48px;height:48px;border-radius:50%;border:2px solid var(--cyan);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+    .eye-pupil{width:16px;height:16px;border-radius:50%;background:var(--cyan);animation:eye-move 4s ease-in-out infinite}
+    @keyframes eye-move{0%,100%{transform:translate(0,0)}25%{transform:translate(6px,-4px)}50%{transform:translate(-6px,4px)}75%{transform:translate(4px,6px)}}
+    .eye-data{flex:1}
+    .eye-data p{font-size:12px;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:4px}
+    .eye-bar{height:4px;border-radius:2px;background:var(--border);overflow:hidden}
+    .eye-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--green));animation:eye-bar-anim 3s ease-in-out infinite}
+    @keyframes eye-bar-anim{0%,100%{width:75%}50%{width:30%}}
+    .tab-indicator{background:var(--bg);border-radius:10px;padding:14px 16px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:8px}
+    .tab-indicator .label{color:var(--text-dim);font-family:var(--font-mono)}
+    .audio-bars{display:flex;align-items:flex-end;gap:3px;height:36px}
+    .audio-bar{width:6px;border-radius:3px;background:linear-gradient(to top,var(--cyan),var(--green));animation:audio-anim .8s ease-in-out infinite}
+    .audio-bar:nth-child(2){animation-delay:.1s}.audio-bar:nth-child(3){animation-delay:.2s}.audio-bar:nth-child(4){animation-delay:.15s}.audio-bar:nth-child(5){animation-delay:.05s}.audio-bar:nth-child(6){animation-delay:.25s}.audio-bar:nth-child(7){animation-delay:.18s}
+    @keyframes audio-anim{0%,100%{height:4px}50%{height:var(--h,24px)}}
+    /* ABOUT */
+    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:56px}
+    .about-screen{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow),var(--glow-cyan)}
+    .screen-bar{background:var(--bg3);padding:10px 16px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+    .screen-dot{width:10px;height:10px;border-radius:50%}
+    .screen-dot.r{background:#ff5f57}.screen-dot.y{background:#ffbd2e}.screen-dot.g{background:#27c93f}
+    .screen-url{margin-left:8px;font-size:11px;font-family:var(--font-mono);color:var(--text-dim);background:var(--bg);padding:3px 10px;border-radius:4px;border:1px solid var(--border)}
+    .screen-body{padding:16px}
+    .proc-row{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;margin-bottom:8px;background:var(--bg);font-size:13px;gap:8px}
+    .proc-row .lbl{color:var(--text-dim);font-family:var(--font-mono);font-size:12px;flex:1}
+    .proc-row .val{font-weight:600;font-family:var(--font-mono);flex-shrink:0}
+    .proc-progress{width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;flex-shrink:0}
+    .proc-progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+    .about-text p{color:var(--text-dim);font-size:16px;line-height:1.8;margin-bottom:16px}
+    .about-points{margin-top:24px;display:flex;flex-direction:column;gap:12px}
+    .about-point{display:flex;align-items:flex-start;gap:12px}
+    .about-point-icon{width:28px;height:28px;border-radius:8px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+    .about-point-text strong{color:var(--white);display:block;font-size:14px;margin-bottom:2px}
+    .about-point-text span{color:var(--text-dim);font-size:13px}
+    /* LOGIN */
+    #login{background:var(--bg2)}
+    .login-wrapper{max-width:440px;margin:56px auto 0}
+    .login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;box-shadow:var(--shadow)}
+    .login-header{text-align:center;margin-bottom:32px}
+    .login-logo{width:56px;height:56px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px}
+    .login-header h2{font-size:22px;font-weight:700;color:var(--white);margin-bottom:6px}
+    .login-header p{color:var(--text-dim);font-size:14px}
+    .form-group{margin-bottom:18px}
+    .form-group label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;font-family:var(--font-mono)}
+    .form-group input,.form-group textarea,.form-group select{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--white);font-family:var(--font-body);font-size:15px;transition:var(--transition);outline:none}
+    .form-group input:focus,.form-group textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+    .form-group input.error{border-color:var(--red)}
+    .form-error{font-size:12px;color:var(--red);margin-top:5px;display:none;font-family:var(--font-mono)}
+    .form-error.show{display:block}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .login-footer-text{text-align:center;margin-top:16px;font-size:13px;color:var(--text-dim)}
+    .login-footer-text a{color:var(--cyan)}
+    .login-success{display:none;text-align:center;padding:20px}
+    /* DASHBOARD */
+    #dashboard{background:var(--bg)}
+    .dashboard-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:28px}
+    .dash-title{font-size:20px;font-weight:700;color:var(--white)}
+    .dash-title span{color:var(--text-dim);font-size:14px;font-weight:400;margin-left:8px}
+    .dash-grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .dash-main{display:flex;flex-direction:column;gap:20px}
+    .dash-side{display:flex;flex-direction:column;gap:20px}
+    .cam-big{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;position:relative;aspect-ratio:16/9}
+    .cam-big-body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;position:relative}
+    #cam-video{width:100%;height:100%;object-fit:cover;display:none;position:absolute;inset:0}
+    .cam-face-box{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:120px;height:160px;border:2px solid var(--cyan);border-radius:8px;display:none;animation:face-pulse 2s ease-in-out infinite}
+    @keyframes face-pulse{0%,100%{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.3)}50%{border-color:var(--green);box-shadow:0 0 20px rgba(0,255,157,.4)}}
+    .face-label{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:10px;font-family:var(--font-mono);color:var(--cyan);background:rgba(0,229,255,.1);padding:2px 8px;border-radius:4px;white-space:nowrap}
+    .cam-big-placeholder{text-align:center;pointer-events:none;z-index:1}
+    .cam-big-placeholder .icon{font-size:48px;opacity:.2;margin-bottom:8px}
+    .cam-big-placeholder p{color:var(--text-dim);font-size:13px;font-family:var(--font-mono)}
+    .cam-overlay-tl,.cam-overlay-tr,.cam-overlay-bl,.cam-overlay-br{position:absolute;width:20px;height:20px;border-color:rgba(0,229,255,.5);border-style:solid}
+    .cam-overlay-tl{top:12px;left:12px;border-width:2px 0 0 2px}
+    .cam-overlay-tr{top:12px;right:12px;border-width:2px 2px 0 0}
+    .cam-overlay-bl{bottom:12px;left:12px;border-width:0 0 2px 2px}
+    .cam-overlay-br{bottom:12px;right:12px;border-width:0 2px 2px 0}
+    .cam-controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+    .cam-btn{background:rgba(0,0,0,.7);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:6px 14px;cursor:pointer;font-family:var(--font-mono);transition:var(--transition)}
+    .cam-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+    .timer-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;text-align:center}
+    .timer-label{font-size:11px;font-family:var(--font-mono);color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+    .timer-display{font-size:52px;font-family:var(--font-mono);font-weight:700;color:var(--white);letter-spacing:4px;margin-bottom:16px;transition:color .3s}
+    .timer-display.warn{color:var(--amber)}.timer-display.danger{color:var(--red)}
+    .timer-progress{width:100%;height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:16px}
+    .timer-progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width 1s linear,background .3s}
+    .timer-actions{display:flex;gap:10px;justify-content:center}
+    .timer-btn{padding:9px 20px;border-radius:8px;font-size:13px;font-family:var(--font-mono);cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--text);transition:var(--transition)}
+    .timer-btn.start{border-color:var(--green);color:var(--green)}.timer-btn.start:hover{background:rgba(0,255,157,.08)}
+    .timer-btn.pause{border-color:var(--amber);color:var(--amber)}.timer-btn.pause:hover{background:rgba(255,183,0,.08)}
+    .timer-btn.reset{border-color:var(--text-dim);color:var(--text-dim)}.timer-btn.reset:hover{background:rgba(255,255,255,.05)}
+    .status-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+    .status-card-title{font-size:12px;font-family:var(--font-mono);color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:14px}
+    .status-list{display:flex;flex-direction:column;gap:10px}
+    .status-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:13px}
+    .status-item .s-label{color:var(--text-dim);font-family:var(--font-mono)}
+    .alert-log{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;max-height:200px;overflow-y:auto}
+    .alert-log-title{font-size:12px;font-family:var(--font-mono);color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:14px}
+    .alert-log-list{display:flex;flex-direction:column;gap:8px}
+    .alert-entry{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;font-size:12px;font-family:var(--font-mono);border:1px solid;animation:slide-in .3s ease both}
+    @keyframes slide-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+    .alert-entry.warn{background:rgba(255,183,0,.06);border-color:rgba(255,183,0,.2);color:var(--amber)}
+    .alert-entry.error{background:rgba(255,61,87,.06);border-color:rgba(255,61,87,.2);color:var(--red)}
+    .alert-entry.info{background:rgba(0,229,255,.06);border-color:rgba(0,229,255,.15);color:var(--cyan)}
+    .alert-entry .time{opacity:.6;flex-shrink:0}
+    .alert-none{text-align:center;color:var(--text-dim);font-size:13px;font-family:var(--font-mono);padding:16px 0}
+    /* CONTACT */
+    #contact{background:var(--bg2)}
+    .contact-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:56px;align-items:start;margin-top:56px}
+    .contact-info p{color:var(--text-dim);font-size:15px;line-height:1.75;margin-bottom:28px}
+    .contact-items{display:flex;flex-direction:column;gap:14px}
+    .contact-item{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+    .c-icon{width:38px;height:38px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+    .c-text strong{color:var(--white);font-size:13px;display:block;margin-bottom:2px}
+    .c-text span{color:var(--text-dim);font-size:12px;font-family:var(--font-mono)}
+    .contact-form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px}
+    .contact-form-card h3{font-size:18px;font-weight:700;color:var(--white);margin-bottom:24px}
+    .form-success-msg{display:none;text-align:center;padding:32px}
+    .form-success-msg .icon{font-size:40px;margin-bottom:12px}
+    /* FOOTER */
+    footer{background:var(--bg);border-top:1px solid var(--border);padding:40px 24px}
+    .footer-inner{max-width:1140px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+    .footer-brand{display:flex;align-items:center;gap:10px}
+    .footer-brand .name{font-weight:700;color:var(--white);font-size:15px}
+    .footer-brand .name span{color:var(--cyan)}
+    .footer-copy{color:var(--text-dim);font-size:13px}
+    .footer-link{width:36px;height:36px;border-radius:8px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:15px;transition:var(--transition);cursor:pointer}
+    .footer-link:hover{border-color:var(--cyan);background:rgba(0,229,255,.08);transform:translateY(-2px)}
+    /* TOAST */
+    #toast-container{position:fixed;top:84px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+    .toast{padding:14px 18px;border-radius:10px;font-size:13px;font-family:var(--font-mono);border:1px solid;max-width:320px;display:flex;align-items:flex-start;gap:10px;animation:toast-in .3s ease both;pointer-events:all;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+    .toast.toast-warn{background:rgba(255,183,0,.12);border-color:rgba(255,183,0,.4);color:var(--amber)}
+    .toast.toast-error{background:rgba(255,61,87,.12);border-color:rgba(255,61,87,.4);color:var(--red)}
+    .toast.toast-info{background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.3);color:var(--cyan)}
+    @keyframes toast-in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes toast-out{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(30px)}}
+    /* RESPONSIVE */
+    @media(max-width:900px){
+      .nav-links,.nav-cta{display:none}#hamburger{display:flex}
+      .about-grid{grid-template-columns:1fr;gap:36px}
+      .dash-grid{grid-template-columns:1fr}
+      .contact-grid{grid-template-columns:1fr;gap:32px}
+      .features-grid{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:600px){
+      .hero-stats{gap:24px}.stat-divider{display:none}
+      .features-grid{grid-template-columns:1fr}
+      .login-card{padding:28px 20px}
+      .form-row{grid-template-columns:1fr}
+      .footer-inner{flex-direction:column;text-align:center}
+      .section-pad{padding:64px 0}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a href="#home" class="nav-logo">
+      <div class="logo-icon">🛡️</div>
+      Proctor<span>AI</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#home" class="nav-link">Home</a></li>
+      <li><a href="#features" class="nav-link">Features</a></li>
+      <li><a href="#about" class="nav-link">About</a></li>
+      <li><a href="#contact" class="nav-link">Contact</a></li>
+    </ul>
+    <a href="#login" class="btn btn-primary nav-cta">Login →</a>
+    <div id="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div id="mobile-menu">
+  <a href="#home" onclick="closeMenu()">🏠 Home</a>
+  <a href="#features" onclick="closeMenu()">⚡ Features</a>
+  <a href="#about" onclick="closeMenu()">ℹ️ About</a>
+  <a href="#login" onclick="closeMenu()">🔐 Login</a>
+  <a href="#contact" onclick="closeMenu()">✉️ Contact</a>
+</div>
+
+<!-- HERO -->
+<section id="home">
+  <div class="hero-glow"></div>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge"><span class="dot dot-green"></span> AI-Powered Proctoring — v2.4.1 Live</div>
+      <h1 class="hero-title">Smart Exam Proctoring<br>Powered by <span class="highlight">Artificial Intelligence</span></h1>
+      <p class="hero-desc">Real-time face detection, eye tracking, and behavior analysis to maintain academic integrity. Monitor exams with precision — no cheating goes undetected.</p>
+      <div class="hero-actions">
+        <a href="#login" class="btn btn-primary" style="font-size:16px;padding:14px 32px;">🚀 Start Exam</a>
+        <a href="#features" class="btn btn-outline">Explore Features ↓</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item"><span class="stat-num">99<span>%</span></span><div class="stat-label">Detection Accuracy</div></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">2<span>ms</span></span><div class="stat-label">Response Time</div></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">50<span>k+</span></span><div class="stat-label">Exams Monitored</div></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">6</span><div class="stat-label">AI Modules</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="section-pad">
+  <div class="container">
+    <span class="tag">// core modules</span>
+    <h2 class="section-title">AI-Powered Detection Suite</h2>
+    <p class="section-subtitle">Six intelligent modules working together to ensure every exam is fair, secure, and tamper-proof.</p>
+    <div class="features-grid">
+
+      <!-- Face Detection -->
+      <div class="feat-card">
+        <div class="feat-icon cyan">📸</div>
+        <div class="feat-title">Face Detection</div>
+        <p class="feat-desc">Continuously verifies the student's identity. Detects face absence, multiple faces, or unauthorized persons in frame.</p>
+        <div class="cam-placeholder">
+          <div class="cam-corner tl"></div><div class="cam-corner tr"></div><div class="cam-corner bl"></div><div class="cam-corner br"></div>
+          <div class="cam-live"><span class="badge badge-green"><span class="dot dot-green"></span>LIVE</span></div>
+          <div class="cam-icon-big">👤</div>
+          <div class="cam-text">face_detection_active</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-green"><span class="dot dot-green"></span> Face Found</span>
+          <span class="badge badge-cyan">Confidence: 98.2%</span>
+        </div>
+      </div>
+
+      <!-- Eye Tracking -->
+      <div class="feat-card">
+        <div class="feat-icon green">👁️</div>
+        <div class="feat-title">Eye Tracking</div>
+        <p class="feat-desc">Monitors gaze direction in real time. Flags when students look away from the screen repeatedly or for extended periods.</p>
+        <div class="eye-viz">
+          <div class="eye-circle"><div class="eye-pupil"></div></div>
+          <div class="eye-data">
+            <p>GAZE DIRECTION</p>
+            <div class="eye-bar" style="margin-bottom:8px;"><div class="eye-bar-fill"></div></div>
+            <p>FOCUS SCORE</p>
+            <div class="eye-bar"><div class="eye-bar-fill" style="animation-delay:.5s;"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <span class="badge badge-green"><span class="dot dot-green"></span> On Screen</span>
+          <span class="badge badge-cyan">Focus: 87%</span>
+        </div>
+      </div>
+
+      <!-- Tab Switching -->
+      <div class="feat-card">
+        <div class="feat-icon amber">🔀</div>
+        <div class="feat-title">Tab Switch Detection</div>
+        <p class="feat-desc">Detects when a student navigates away from the exam tab. Automatically logs violations and issues instant alerts.</p>
+        <div class="tab-indicator">
+          <span class="label">tab_visibility</span>
+          <span id="tab-status-badge" class="badge badge-green"><span class="dot dot-green"></span> VISIBLE</span>
+        </div>
+        <div class="tab-indicator">
+          <span class="label">switch_count</span>
+          <span id="feat-switch-count" class="badge badge-cyan">0 switches</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-dim);margin-top:12px;font-family:var(--font-mono);">⚡ Try switching to another tab...</p>
+      </div>
+
+      <!-- Audio -->
+      <div class="feat-card">
+        <div class="feat-icon red">🎙️</div>
+        <div class="feat-title">Audio Monitoring</div>
+        <p class="feat-desc">Analyzes ambient audio for suspicious speech patterns, whispers, or external communication attempts during the exam.</p>
+        <div style="display:flex;align-items:center;gap:16px;background:var(--bg);border-radius:10px;padding:16px;border:1px solid var(--border);">
+          <span style="font-size:20px;">🎤</span>
+          <div class="audio-bars">
+            <div class="audio-bar" style="--h:12px;height:12px;"></div>
+            <div class="audio-bar" style="--h:28px;height:8px;"></div>
+            <div class="audio-bar" style="--h:20px;height:20px;"></div>
+            <div class="audio-bar" style="--h:36px;height:6px;"></div>
+            <div class="audio-bar" style="--h:16px;height:16px;"></div>
+            <div class="audio-bar" style="--h:24px;height:10px;"></div>
+            <div class="audio-bar" style="--h:32px;height:4px;"></div>
+          </div>
+          <div style="font-size:12px;font-family:var(--font-mono);color:var(--text-dim);">
+            <div>LEVEL: <span style="color:var(--cyan);">LOW</span></div>
+            <div>NOISE: <span style="color:var(--green);">CLEAR</span></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <span class="badge badge-green"><span class="dot dot-green"></span> Mic Active</span>
+          <span class="badge badge-green">No Speech</span>
+        </div>
+      </div>
+
+      <!-- AI Alerts (wide card) -->
+      <div class="feat-card" style="grid-column:span 2;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+          <div>
+            <div class="feat-icon red" style="margin-bottom:12px;">🤖</div>
+            <div class="feat-title">AI Cheating Alerts</div>
+            <p class="feat-desc">Intelligent threat scoring combines all signals to generate real-time alerts with severity levels and recommendations.</p>
+          </div>
+          <button class="btn btn-outline" onclick="triggerFakeAlert()">⚡ Simulate Alert</button>
+        </div>
+        <div id="alert-feed" style="margin-top:16px;display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto;">
+          <div class="alert-entry info"><span class="time">[INIT]</span><span>Proctoring system initialized. All modules active.</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="section-pad">
+  <div class="container">
+    <span class="tag">// about the system</span>
+    <h2 class="section-title">Built for Academic Integrity</h2>
+    <div class="about-grid">
+      <div class="about-visual">
+        <div class="about-screen">
+          <div class="screen-bar">
+            <div class="screen-dot r"></div><div class="screen-dot y"></div><div class="screen-dot g"></div>
+            <div class="screen-url">proctor.ai/monitor/session-4821</div>
+          </div>
+          <div class="screen-body">
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);margin-bottom:10px;letter-spacing:1px;">REAL-TIME ANALYSIS</div>
+            <div class="proc-row"><span class="lbl">face_confidence</span><div class="proc-progress"><div class="proc-progress-fill" style="width:97%"></div></div><span class="val" style="color:var(--green);">97%</span></div>
+            <div class="proc-row"><span class="lbl">gaze_score</span><div class="proc-progress"><div class="proc-progress-fill" style="width:84%"></div></div><span class="val" style="color:var(--cyan);">84%</span></div>
+            <div class="proc-row"><span class="lbl">behavior_index</span><div class="proc-progress"><div class="proc-progress-fill" style="width:91%"></div></div><span class="val" style="color:var(--green);">91%</span></div>
+            <div class="proc-row"><span class="lbl">risk_level</span><div class="proc-progress"><div class="proc-progress-fill" style="width:12%;background:var(--green)"></div></div><span class="val" style="color:var(--green);">LOW</span></div>
+            <div style="margin-top:12px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid rgba(0,255,157,.2);">
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--green);margin-bottom:4px;">✓ STATUS: CLEAN</div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);">No violations detected in this session</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="about-text">
+        <p>ProctorAI is an advanced online examination security platform that leverages cutting-edge machine learning to deliver proctoring that's smarter, faster, and more reliable than traditional human monitoring.</p>
+        <p>Our multi-layered AI system simultaneously tracks behavioral biometrics, visual attention, environmental audio, and system activity — giving institutions a complete picture of exam integrity.</p>
+        <div class="about-points">
+          <div class="about-point"><div class="about-point-icon">🧠</div><div class="about-point-text"><strong>Deep Learning Models</strong><span>Trained on 10M+ exam sessions with sub-millisecond inference times.</span></div></div>
+          <div class="about-point"><div class="about-point-icon">🔐</div><div class="about-point-text"><strong>Privacy-First Architecture</strong><span>All analysis runs locally. No raw video is ever stored or transmitted.</span></div></div>
+          <div class="about-point"><div class="about-point-icon">📊</div><div class="about-point-text"><strong>Detailed Reports</strong><span>Post-exam analytics with timestamps, risk scores, and event timelines.</span></div></div>
+          <div class="about-point"><div class="about-point-icon">⚡</div><div class="about-point-text"><strong>Instant Alerts</strong><span>Proctors receive real-time notifications with video evidence snapshots.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN -->
+<section id="login" class="section-pad">
+  <div class="container">
+    <div style="text-align:center;">
+      <span class="tag">// access portal</span>
+      <h2 class="section-title">Student Login</h2>
+      <p class="section-subtitle" style="margin:0 auto;">Authenticate to access your exam dashboard and monitoring tools.</p>
+    </div>
+    <div class="login-wrapper">
+      <div class="login-card">
+        <div id="login-form-area">
+          <div class="login-header">
+            <div class="login-logo">🛡️</div>
+            <h2>Welcome Back</h2>
+            <p>Enter your credentials to continue</p>
+          </div>
+          <div class="form-group">
+            <label for="username">USERNAME</label>
+            <input type="text" id="username" placeholder="student@university.edu" autocomplete="off">
+            <div class="form-error" id="username-error">Please enter a valid username (min 3 chars).</div>
+          </div>
+          <div class="form-group">
+            <label for="password">PASSWORD</label>
+            <input type="password" id="password" placeholder="••••••••••">
+            <div class="form-error" id="password-error">Password must be at least 4 characters.</div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-dim);">
+              <input type="checkbox" id="remember" style="width:auto;accent-color:var(--cyan);"> Remember me
+            </label>
+            <a href="#" style="font-size:13px;color:var(--cyan);">Forgot password?</a>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;" onclick="doLogin()">🚀 Login to Dashboard</button>
+          <div class="login-footer-text">No account? <a href="#">Contact your administrator</a></div>
+          <div style="margin-top:16px;padding:12px 16px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+            <p style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);text-align:center;">💡 Demo: any username (3+ chars) + password (4+ chars)</p>
+          </div>
+        </div>
+        <div class="login-success" id="login-success">
+          <div style="font-size:48px;margin-bottom:12px;">✅</div>
+          <h3 style="color:var(--white);margin-bottom:6px;">Login Successful!</h3>
+          <p style="color:var(--text-dim);font-size:14px;margin-bottom:20px;">Redirecting to dashboard...</p>
+          <div style="font-size:12px;font-family:var(--font-mono);color:var(--cyan);">Loading AI modules...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="section-pad">
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <span class="tag">// exam dashboard</span>
+        <div class="dash-title">Student Monitoring Panel <span>Session #4821</span></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="badge badge-green"><span class="dot dot-green"></span> Monitoring Active</span>
+        <button class="btn btn-green" onclick="startMonitoring()">▶ Start Monitoring</button>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <!-- Main column -->
+      <div class="dash-main">
+        <div class="cam-big">
+          <div class="cam-big-body" id="cam-body">
+            <div class="cam-overlay-tl"></div><div class="cam-overlay-tr"></div><div class="cam-overlay-bl"></div><div class="cam-overlay-br"></div>
+            <video id="cam-video" autoplay playsinline muted></video>
+            <div class="cam-big-placeholder" id="cam-placeholder">
+              <div class="icon">📷</div>
+              <p>Click "Start Monitoring" to activate camera</p>
+            </div>
+            <div class="cam-face-box" id="face-box"><span class="face-label">FACE DETECTED ✓</span></div>
+            <div style="position:absolute;top:12px;left:12px;display:flex;gap:8px;z-index:5;">
+              <span id="live-badge" class="badge badge-cyan" style="display:none;"><span class="dot dot-green"></span> LIVE</span>
+              <span id="rec-badge" class="badge badge-red" style="display:none;"><span class="dot dot-red"></span> REC</span>
+            </div>
+          </div>
+          <div class="cam-controls">
+            <button class="cam-btn" onclick="startMonitoring()">📷 Camera</button>
+            <button class="cam-btn" onclick="stopMonitoring()">⏹ Stop</button>
+            <button class="cam-btn" onclick="captureSnapshot()">📸 Snapshot</button>
+          </div>
+        </div>
+        <div class="alert-log">
+          <div class="alert-log-title">📋 Activity Log</div>
+          <div class="alert-log-list" id="dash-alert-list">
+            <div class="alert-none" id="alert-none-msg">No alerts yet. Start monitoring to begin.</div>
+          </div>
+        </div>
+      </div>
+      <!-- Side column -->
+      <div class="dash-side">
+        <div class="timer-card">
+          <div class="timer-label">⏱ Exam Timer</div>
+          <div class="timer-display" id="timer-display">30:00</div>
+          <div class="timer-progress"><div class="timer-progress-fill" id="timer-bar" style="width:100%;"></div></div>
+          <div class="timer-actions">
+            <button class="timer-btn start" onclick="startTimer()">▶ Start</button>
+            <button class="timer-btn pause" onclick="pauseTimer()">⏸ Pause</button>
+            <button class="timer-btn reset" onclick="resetTimer()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="status-card">
+          <div class="status-card-title">📊 System Status</div>
+          <div class="status-list">
+            <div class="status-item"><span class="s-label">face_detection</span><span class="badge badge-green" id="s-face"><span class="dot dot-green"></span> ACTIVE</span></div>
+            <div class="status-item"><span class="s-label">eye_tracking</span><span class="badge badge-green" id="s-eye"><span class="dot dot-green"></span> ACTIVE</span></div>
+            <div class="status-item"><span class="s-label">tab_monitor</span><span class="badge badge-green" id="s-tab"><span class="dot dot-green"></span> ACTIVE</span></div>
+            <div class="status-item"><span class="s-label">audio_analysis</span><span class="badge badge-green" id="s-audio"><span class="dot dot-green"></span> ACTIVE</span></div>
+            <div class="status-item"><span class="s-label">overall_status</span><span class="badge badge-green" id="s-overall"><span class="dot dot-green"></span> CLEAN</span></div>
+          </div>
+        </div>
+        <div class="status-card">
+          <div class="status-card-title">🎯 Risk Score</div>
+          <div style="text-align:center;padding:8px 0;">
+            <div style="position:relative;display:inline-block;">
+              <svg width="120" height="120" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="8"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="8"
+                  stroke-dasharray="314" stroke-dashoffset="283" stroke-linecap="round"
+                  transform="rotate(-90 60 60)" id="risk-circle"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <span style="font-size:22px;font-weight:800;color:var(--white);font-family:var(--font-mono);" id="risk-score">10%</span>
+                <span style="font-size:10px;color:var(--green);font-family:var(--font-mono);" id="risk-label">LOW</span>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--text-dim);font-family:var(--font-mono);margin-top:8px;">Violations: <span id="violation-count" style="color:var(--white);">0</span></div>
+          </div>
+        </div>
+        <div class="status-card" id="inactivity-notice" style="display:none;border-color:rgba(255,183,0,.4);background:rgba(255,183,0,.05);">
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <span style="font-size:20px;">⚠️</span>
+            <div>
+              <div style="color:var(--amber);font-weight:700;font-size:14px;margin-bottom:4px;">Inactivity Detected</div>
+              <div style="color:var(--text-dim);font-size:12px;font-family:var(--font-mono);">No activity for a while. Please stay engaged.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="section-pad">
+  <div class="container">
+    <span class="tag">// get in touch</span>
+    <h2 class="section-title">Contact Us</h2>
+    <p class="section-subtitle">Have questions about ProctorAI? Our team is ready to help institutions of all sizes.</p>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <p>Whether you're an institution setting up your first online exam or a large university scaling existing infrastructure, we're here to support you every step of the way.</p>
+        <div class="contact-items">
+          <div class="contact-item"><div class="c-icon">📧</div><div class="c-text"><strong>Email Support</strong><span><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="ec9f999c9c839e98ac9c9e838f98839eada5c2898899">[email&#160;protected]</a></span></div></div>
+          <div class="contact-item"><div class="c-icon">📞</div><div class="c-text"><strong>Phone</strong><span>+1 (800) 555-EXAM</span></div></div>
+          <div class="contact-item"><div class="c-icon">🏢</div><div class="c-text"><strong>Headquarters</strong><span>San Francisco, CA 94105</span></div></div>
+          <div class="contact-item"><div class="c-icon">⏰</div><div class="c-text"><strong>Support Hours</strong><span>24/7 — 365 days/year</span></div></div>
+        </div>
+      </div>
+      <div class="contact-form-card">
+        <h3>📨 Send a Message</h3>
+        <div id="contact-form-body">
+          <div class="form-row">
+            <div class="form-group"><label for="c-name">FULL NAME</label><input type="text" id="c-name" placeholder="John Doe"><div class="form-error" id="c-name-err">Name is required.</div></div>
+            <div class="form-group"><label for="c-email">EMAIL</label><input type="email" id="c-email" placeholder="john@email.com"><div class="form-error" id="c-email-err">Valid email required.</div></div>
+          </div>
+          <div class="form-group"><label for="c-subject">SUBJECT</label><input type="text" id="c-subject" placeholder="How can we help?"><div class="form-error" id="c-subject-err">Subject is required.</div></div>
+          <div class="form-group"><label for="c-message">MESSAGE</label><textarea id="c-message" rows="5" placeholder="Describe your inquiry..." style="resize:vertical;"></textarea><div class="form-error" id="c-message-err">Message must be at least 10 characters.</div></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;" onclick="submitContact()">✉️ Send Message</button>
+        </div>
+        <div class="form-success-msg" id="contact-success">
+          <div class="icon">🎉</div>
+          <h4 style="color:var(--white);font-size:18px;margin-bottom:8px;">Message Sent!</h4>
+          <p style="color:var(--text-dim);">Thank you! We'll get back to you within 24 hours.</p>
+          <button class="btn btn-outline" style="margin-top:20px;" onclick="resetContact()">Send Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;">🛡️</div>
+      <div>
+        <div class="name">Proctor<span>AI</span></div>
+        <div class="footer-copy">© 2025 ProctorAI. All rights reserved.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;">
+      <a href="#home" style="font-size:13px;color:var(--text-dim);" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text-dim)'">Home</a>
+      <a href="#features" style="font-size:13px;color:var(--text-dim);" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text-dim)'">Features</a>
+      <a href="#about" style="font-size:13px;color:var(--text-dim);" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text-dim)'">About</a>
+      <a href="#contact" style="font-size:13px;color:var(--text-dim);" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text-dim)'">Contact</a>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="footer-link">𝕏</div>
+      <div class="footer-link">in</div>
+      <div class="footer-link">🐦</div>
+      <div class="footer-link">▶</div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+
+<script>
+  /* =====================================================
+     ProctorAI — Full Functionality JavaScript
+     All modules: Camera, Face Detection, Eye Tracking,
+     Tab Switch, Audio, Alert System, Timer, Error Handling
+  ===================================================== */
+
+  /* === NAVIGATION === */
+  function toggleMenu(){document.getElementById('hamburger').classList.toggle('open');document.getElementById('mobile-menu').classList.toggle('open')}
+  function closeMenu(){document.getElementById('hamburger').classList.remove('open');document.getElementById('mobile-menu').classList.remove('open')}
+  const sections=['home','features','about','login','dashboard','contact'];
+  const navLinks=document.querySelectorAll('.nav-link');
+  window.addEventListener('scroll',()=>{
+    let cur='';
+    sections.forEach(id=>{const el=document.getElementById(id);if(el&&window.scrollY>=el.offsetTop-100)cur=id});
+    navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+  });
+
+  /* === TOAST NOTIFICATION SYSTEM === */
+  function showToast(msg, type='warn', duration=4000){
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    const icons = {warn:'⚠️', error:'🚨', info:'ℹ️'};
+    t.innerHTML = `<span>${icons[type]||'📢'}</span><span>${msg}</span>`;
+    c.appendChild(t);
+    setTimeout(()=>{
+      t.style.animation = 'toast-out .3s ease forwards';
+      setTimeout(()=>t.remove(), 300);
+    }, duration);
+  }
+
+  /* === ALERT FEED FUNCTIONS === */
+  function addFeatAlert(msg, type='info'){
+    const feed = document.getElementById('alert-feed');
+    if(!feed) return;
+    const now = new Date().toTimeString().slice(0,8);
+    const e = document.createElement('div');
+    e.className = `alert-entry ${type}`;
+    e.innerHTML = `<span class="time">[${now}]</span><span>${msg}</span>`;
+    feed.appendChild(e);
+    feed.scrollTop = feed.scrollHeight;
+  }
+  function addDashAlert(msg, type='info'){
+    const list = document.getElementById('dash-alert-list');
+    if(!list) return;
+    const none = document.getElementById('alert-none-msg');
+    if(none) none.style.display = 'none';
+    const now = new Date().toTimeString().slice(0,8);
+    const e = document.createElement('div');
+    e.className = `alert-entry ${type}`;
+    e.innerHTML = `<span class="time">[${now}]</span><span>${msg}</span>`;
+    list.appendChild(e);
+    list.parentElement.scrollTop = list.parentElement.scrollHeight;
+  }
+
+  /* =====================================================
+     MODULE 1: CAMERA FUNCTION (REAL WORKING)
+  ===================================================== */
+  let videoStream = null;
+  let monitoringActive = false;
+  let inactivityInterval = null;
+
+  function startMonitoring(){
+    if(monitoringActive) return;
+    monitoringActive = true;
+    addDashAlert('Monitoring session started. Initializing camera...', 'info');
+    showToast('Camera initializing...', 'info', 2000);
+
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+      navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        .then(stream => {
+          videoStream = stream;
+          const vid = document.getElementById('cam-video');
+          vid.srcObject = stream;
+          vid.style.display = 'block';
+          document.getElementById('cam-placeholder').style.display = 'none';
+          document.getElementById('live-badge').style.display = 'inline-flex';
+          document.getElementById('rec-badge').style.display = 'inline-flex';
+          addDashAlert('Camera feed live. Face detection active.', 'info');
+          showToast('✅ Camera connected successfully', 'info', 2500);
+          // Start face detection simulation after camera ready
+          setTimeout(()=>{
+            startFaceDetection();
+          }, 1200);
+          // Start mic monitoring
+          startAudioMonitoring();
+        })
+        .catch(err => {
+          console.warn('Camera access denied or not available:', err);
+          simulateCamera();
+        });
+    } else {
+      simulateCamera();
+    }
+
+    startInactivityDetection();
+    startTimer();
+  }
+
+  // Simulate camera when real access unavailable
+  function simulateCamera(){
+    const ph = document.getElementById('cam-placeholder');
+    ph.innerHTML = `<div style="font-size:48px;margin-bottom:8px;animation:pulse-green 2s infinite;">👤</div>
+      <p style="color:var(--cyan);font-family:var(--font-mono);font-size:12px;">SIMULATED FEED ACTIVE</p>
+      <p style="color:var(--text-dim);font-size:11px;font-family:var(--font-mono);margin-top:4px;">Camera permission denied — using simulation</p>`;
+    document.getElementById('live-badge').style.display = 'inline-flex';
+    document.getElementById('rec-badge').style.display = 'inline-flex';
+    showToast('⚠️ Camera unavailable — simulation mode active', 'warn', 3000);
+    addDashAlert('Simulation mode active. Face detection running.', 'info');
+    setTimeout(()=>{ startFaceDetection(); }, 800);
+  }
+
+  function stopMonitoring(){
+    monitoringActive = false;
+    // Stop video stream
+    if(videoStream){
+      videoStream.getTracks().forEach(t => t.stop());
+      videoStream = null;
+    }
+    // Stop audio
+    stopAudioMonitoring();
+    // Reset camera UI
+    const vid = document.getElementById('cam-video');
+    vid.style.display = 'none';
+    vid.srcObject = null;
+    const ph = document.getElementById('cam-placeholder');
+    ph.style.display = 'block';
+    ph.innerHTML = '<div class="icon">📷</div><p>Monitoring stopped. Click "Start Monitoring" to resume.</p>';
+    // Hide overlays
+    document.getElementById('face-box').style.display = 'none';
+    document.getElementById('live-badge').style.display = 'none';
+    document.getElementById('rec-badge').style.display = 'none';
+    // Stop face detection
+    stopFaceDetection();
+    clearInterval(inactivityInterval);
+    addDashAlert('Monitoring stopped by user.', 'warn');
+    showToast('Monitoring stopped.', 'warn', 2500);
+    // Update status badges
+    updateStatusBadge('s-face', 'amber', 'PAUSED');
+    updateStatusBadge('s-eye', 'amber', 'PAUSED');
+    updateStatusBadge('s-audio', 'amber', 'PAUSED');
+  }
+
+  function captureSnapshot(){
+    const vid = document.getElementById('cam-video');
+    if(vid && vid.srcObject){
+      // Real snapshot from live video
+      const canvas = document.createElement('canvas');
+      canvas.width = vid.videoWidth || 320;
+      canvas.height = vid.videoHeight || 240;
+      canvas.getContext('2d').drawImage(vid, 0, 0);
+      showToast('📸 Snapshot captured and saved.', 'info', 2500);
+    } else {
+      showToast('📸 Snapshot captured (simulation).', 'info', 2500);
+    }
+    addDashAlert('Manual snapshot taken.', 'info');
+  }
+
+  /* =====================================================
+     MODULE 2: FACE DETECTION (SIMULATED REALISTIC)
+  ===================================================== */
+  let faceDetectionInterval = null;
+  let noFaceTimer = null;
+  let noFaceSeconds = 0;
+  const NO_FACE_THRESHOLD = 5; // seconds before alert
+
+  function startFaceDetection(){
+    const faceBox = document.getElementById('face-box');
+    if(faceBox) faceBox.style.display = 'block';
+    addDashAlert('Face detected. Identity verified.', 'info');
+    updateStatusBadge('s-face', 'green', 'ACTIVE');
+
+    // Simulate realistic face detection — occasionally loses face
+    faceDetectionInterval = setInterval(()=>{
+      if(!monitoringActive) return;
+      const rand = Math.random();
+
+      if(rand < 0.08){ // 8% chance of losing face briefly
+        onFaceLost();
+      } else if(rand < 0.12){ // occasional second face
+        addDashAlert('⚠️ Multiple faces detected in frame!', 'error');
+        addFeatAlert('Multiple faces detected!', 'error');
+        showToast('🚨 Multiple faces detected!', 'error');
+        updateRiskScore(riskScore + 15);
+        updateStatusBadge('s-face', 'red', 'ALERT');
+        setTimeout(()=>{ updateStatusBadge('s-face','green','ACTIVE'); }, 3000);
+      } else {
+        onFacePresent();
+      }
+    }, 3000);
+  }
+
+  function onFaceLost(){
+    const faceBox = document.getElementById('face-box');
+    if(faceBox) faceBox.style.display = 'none';
+    updateStatusBadge('s-face', 'amber', 'NO FACE');
+    noFaceSeconds++;
+
+    if(noFaceSeconds >= NO_FACE_THRESHOLD){
+      addDashAlert(`No face detected for ${noFaceSeconds * 3}s — student may have left.`, 'error');
+      addFeatAlert('Face not visible — student absent from frame.', 'error');
+      showToast('🚨 No face detected! Student may have left.', 'error');
+      updateRiskScore(riskScore + 12);
+      noFaceSeconds = 0; // reset counter after alert
+    } else {
+      addDashAlert('Face temporarily not detected.', 'warn');
+    }
+  }
+
+  function onFacePresent(){
+    const faceBox = document.getElementById('face-box');
+    if(faceBox) faceBox.style.display = 'block';
+    if(noFaceSeconds > 0){
+      addDashAlert('Face re-detected. Resuming monitoring.', 'info');
+      noFaceSeconds = 0;
+    }
+    updateStatusBadge('s-face', 'green', 'ACTIVE');
+  }
+
+  function stopFaceDetection(){
+    clearInterval(faceDetectionInterval);
+    faceDetectionInterval = null;
+    noFaceSeconds = 0;
+  }
+
+  /* =====================================================
+     MODULE 3: EYE / GAZE TRACKING (SIMULATED REALISTIC)
+  ===================================================== */
+  let gazeTrackingInterval = null;
+  let gazeScore = 85;
+
+  function startGazeTracking(){
+    updateStatusBadge('s-eye', 'green', 'ACTIVE');
+    gazeTrackingInterval = setInterval(()=>{
+      if(!monitoringActive) return;
+      simulateGazeUpdate();
+    }, 2500);
+  }
+
+  function simulateGazeUpdate(){
+    const rand = Math.random();
+    const eyePupil = document.querySelector('.eye-pupil');
+    const eyeBarFill = document.querySelector('.eye-bar-fill');
+    const eyeDataP = document.querySelector('.eye-data p');
+
+    if(rand < 0.07){ // looking away significantly
+      gazeScore = Math.max(20, gazeScore - 18);
+      addDashAlert('Gaze deviation detected — student may be looking away.', 'warn');
+      addFeatAlert('Gaze deviation — student looking off-screen.', 'warn');
+      showToast('⚠️ Gaze deviation detected!', 'warn', 3000);
+      updateRiskScore(riskScore + 8);
+      updateStatusBadge('s-eye', 'amber', 'WARN');
+      if(eyePupil) eyePupil.style.background = 'var(--amber)';
+      if(eyeDataP) eyeDataP.textContent = `Gaze Score: ${gazeScore}% — DEVIATING`;
+      setTimeout(()=>{
+        updateStatusBadge('s-eye', 'green', 'ACTIVE');
+        if(eyePupil) eyePupil.style.background = 'var(--cyan)';
+      }, 4000);
+    } else if(rand < 0.15){ // rapid eye movement
+      gazeScore = Math.max(40, gazeScore - 8);
+      addDashAlert('Rapid eye movement detected — reviewing pattern.', 'warn');
+      updateRiskScore(riskScore + 3);
+      if(eyeDataP) eyeDataP.textContent = `Gaze Score: ${gazeScore}% — RAPID MOVEMENT`;
+    } else { // normal gaze
+      gazeScore = Math.min(98, gazeScore + 3);
+      if(eyeDataP) eyeDataP.textContent = `Gaze Score: ${gazeScore}% — FOCUSED`;
+      updateStatusBadge('s-eye', 'green', 'ACTIVE');
+    }
+
+    // Update eye bar fill to reflect gaze score
+    if(eyeBarFill) eyeBarFill.style.width = gazeScore + '%';
+  }
+
+  function stopGazeTracking(){
+    clearInterval(gazeTrackingInterval);
+    gazeTrackingInterval = null;
+  }
+
+  // Window focus/blur for gaze tracking
+  window.addEventListener('blur', ()=>{
+    if(!monitoringActive) return;
+    addDashAlert('Window lost focus — student may be looking away.', 'warn');
+    showToast('⚠️ Window lost focus — gaze warning!', 'warn', 3000);
+    updateRiskScore(riskScore + 5);
+    updateStatusBadge('s-eye', 'amber', 'AWAY');
+  });
+  window.addEventListener('focus', ()=>{
+    if(!monitoringActive) return;
+    addDashAlert('Student returned focus to exam window.', 'info');
+    updateStatusBadge('s-eye', 'green', 'ACTIVE');
+  });
+
+  /* =====================================================
+     MODULE 4: TAB SWITCH DETECTION (Page Visibility API)
+  ===================================================== */
+  let tabSwitchCount = 0;
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden){
+      tabSwitchCount++;
+      // Update tab badge in features section
+      const badge = document.getElementById('tab-status-badge');
+      if(badge){ badge.className = 'badge badge-red'; badge.innerHTML = '<span class="dot dot-red"></span> HIDDEN'; }
+      const cnt = document.getElementById('feat-switch-count');
+      if(cnt) cnt.textContent = tabSwitchCount + ' switch' + (tabSwitchCount !== 1 ? 'es' : '');
+      // Alert log entries
+      addDashAlert(`Tab switch #${tabSwitchCount} detected! Student left the exam window.`, 'error');
+      addFeatAlert(`Tab switch #${tabSwitchCount} — student navigated away.`, 'error');
+      // Update violation count & risk
+      updateRiskScore(riskScore + 20);
+      // Update status
+      const sTab = document.getElementById('s-tab');
+      if(sTab){ sTab.className = 'badge badge-red'; sTab.innerHTML = '<span class="dot dot-red"></span> VIOLATION'; }
+      showToast(`🚨 Tab switch! Violation #${tabSwitchCount}`, 'error');
+    } else {
+      // Returned to tab
+      const badge = document.getElementById('tab-status-badge');
+      if(badge){ badge.className = 'badge badge-green'; badge.innerHTML = '<span class="dot dot-green"></span> VISIBLE'; }
+      addDashAlert('Student returned to exam tab.', 'warn');
+      showToast('Student returned to exam tab', 'warn', 3000);
+      const sTab = document.getElementById('s-tab');
+      if(sTab){ sTab.className = 'badge badge-amber'; sTab.innerHTML = '<span class="dot dot-amber"></span> RETURNED'; }
+      setTimeout(()=>{
+        const sTab = document.getElementById('s-tab');
+        if(sTab){ sTab.className = 'badge badge-green'; sTab.innerHTML = '<span class="dot dot-green"></span> ACTIVE'; }
+      }, 5000);
+    }
+  });
+
+  /* =====================================================
+     MODULE 5: AUDIO / MIC DETECTION
+  ===================================================== */
+  let audioContext = null;
+  let audioAnalyser = null;
+  let micStream = null;
+  let audioMonitorInterval = null;
+  let audioActive = false;
+  let noiseSpikeCount = 0;
+
+  async function startAudioMonitoring(){
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      micStream = stream;
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(stream);
+      audioAnalyser = audioContext.createAnalyser();
+      audioAnalyser.fftSize = 256;
+      source.connect(audioAnalyser);
+      audioActive = true;
+      updateStatusBadge('s-audio', 'green', 'ACTIVE');
+      addDashAlert('Microphone access granted. Audio monitoring active.', 'info');
+      startAudioAnalysis();
+    } catch(err){
+      // Mic not available — simulate
+      audioActive = false;
+      simulateAudioMonitoring();
+    }
+  }
+
+  function startAudioAnalysis(){
+    const dataArr = new Uint8Array(audioAnalyser.frequencyBinCount);
+    const audioBars = document.querySelectorAll('.audio-bar');
+
+    audioMonitorInterval = setInterval(()=>{
+      if(!monitoringActive) return;
+      audioAnalyser.getByteFrequencyData(dataArr);
+      // Calculate average volume
+      const avg = dataArr.reduce((a,b)=>a+b,0) / dataArr.length;
+
+      // Animate audio bars based on real mic input
+      audioBars.forEach((bar, i) => {
+        const height = Math.max(4, (dataArr[i * 3] || 0) / 255 * 36);
+        bar.style.setProperty('--h', height + 'px');
+      });
+
+      // Detect noise spike (threshold: avg > 30)
+      if(avg > 30){
+        noiseSpikeCount++;
+        if(noiseSpikeCount >= 3){ // sustained noise
+          addDashAlert(`Noise detected! Audio level: ${Math.round(avg)} — possible speech.`, 'warn');
+          addFeatAlert('Audio anomaly — possible speech detected.', 'warn');
+          showToast('🔊 Abnormal noise level detected!', 'warn', 3000);
+          updateRiskScore(riskScore + 6);
+          updateStatusBadge('s-audio', 'amber', 'NOISE');
+          noiseSpikeCount = 0;
+          setTimeout(()=>{ updateStatusBadge('s-audio','green','ACTIVE'); }, 5000);
+        }
+      } else {
+        noiseSpikeCount = Math.max(0, noiseSpikeCount - 1);
+      }
+    }, 1000);
+  }
+
+  // Simulated audio monitoring when mic unavailable
+  function simulateAudioMonitoring(){
+    updateStatusBadge('s-audio', 'cyan', 'SIM');
+    addDashAlert('Microphone unavailable — audio simulation active.', 'warn');
+    const audioBars = document.querySelectorAll('.audio-bar');
+
+    audioMonitorInterval = setInterval(()=>{
+      if(!monitoringActive) return;
+      // Randomly animate bars
+      audioBars.forEach(bar => {
+        const h = Math.random() > 0.3 ? Math.random() * 28 + 4 : 4;
+        bar.style.setProperty('--h', h + 'px');
+      });
+      // Occasional simulated noise event
+      if(Math.random() < 0.04){
+        addDashAlert('Simulated audio spike detected.', 'warn');
+        showToast('🔊 Audio anomaly detected (simulated)', 'warn', 2500);
+        updateRiskScore(riskScore + 4);
+        updateStatusBadge('s-audio', 'amber', 'NOISE');
+        setTimeout(()=>{ updateStatusBadge('s-audio','cyan','SIM'); }, 4000);
+      }
+    }, 1500);
+  }
+
+  function stopAudioMonitoring(){
+    clearInterval(audioMonitorInterval);
+    if(micStream) micStream.getTracks().forEach(t=>t.stop());
+    if(audioContext) audioContext.close();
+    micStream = null; audioContext = null; audioAnalyser = null; audioActive = false;
+  }
+
+  /* =====================================================
+     MODULE 6: INACTIVITY DETECTION
+  ===================================================== */
+  let lastActivity = Date.now();
+  ['mousemove','keydown','click','scroll','touchstart'].forEach(e =>
+    document.addEventListener(e, ()=>{ lastActivity = Date.now(); }, { passive: true })
+  );
+
+  function startInactivityDetection(){
+    clearInterval(inactivityInterval);
+    inactivityInterval = setInterval(()=>{
+      if(!monitoringActive) return;
+      const idle = Date.now() - lastActivity;
+      if(idle > 12000){
+        document.getElementById('inactivity-notice').style.display = 'block';
+        addDashAlert('Inactivity detected — student appears idle.', 'warn');
+        showToast('⚠️ Student appears inactive!', 'warn');
+        updateRiskScore(riskScore + 8);
+      } else {
+        document.getElementById('inactivity-notice').style.display = 'none';
+      }
+    }, 12000);
+  }
+
+  /* =====================================================
+     MODULE 7: RISK SCORE
+  ===================================================== */
+  let riskScore = 0;
+
+  function updateRiskScore(v){
+    riskScore = Math.min(v, 100);
+    const el = document.getElementById('risk-score');
+    const lbl = document.getElementById('risk-label');
+    const circle = document.getElementById('risk-circle');
+    const overall = document.getElementById('s-overall');
+    const vc = document.getElementById('violation-count');
+    if(el) el.textContent = Math.round(riskScore) + '%';
+    if(vc) vc.textContent = tabSwitchCount;
+    const offset = 314 * (1 - riskScore / 100);
+    if(circle) circle.setAttribute('stroke-dashoffset', offset);
+    if(riskScore < 30){
+      if(circle) circle.setAttribute('stroke','var(--green)');
+      if(lbl){ lbl.textContent='LOW'; lbl.style.color='var(--green)'; }
+      if(overall){ overall.className='badge badge-green'; overall.innerHTML='<span class="dot dot-green"></span> CLEAN'; }
+    } else if(riskScore < 65){
+      if(circle) circle.setAttribute('stroke','var(--amber)');
+      if(lbl){ lbl.textContent='MEDIUM'; lbl.style.color='var(--amber)'; }
+      if(overall){ overall.className='badge badge-amber'; overall.innerHTML='<span class="dot dot-amber"></span> WARNING'; }
+    } else {
+      if(circle) circle.setAttribute('stroke','var(--red)');
+      if(lbl){ lbl.textContent='HIGH'; lbl.style.color='var(--red)'; }
+      if(overall){ overall.className='badge badge-red'; overall.innerHTML='<span class="dot dot-red"></span> SUSPICIOUS'; }
+    }
+  }
+
+  /* =====================================================
+     MODULE 8: TIMER FUNCTION
+  ===================================================== */
+  const TOTAL = 30 * 60;
+  let timeLeft = TOTAL, timerRunning = false, timerInterval = null;
+
+  function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+  function updateTimerUI(){
+    const pct = (timeLeft / TOTAL) * 100;
+    const disp = document.getElementById('timer-display');
+    const bar = document.getElementById('timer-bar');
+    disp.textContent = fmt(timeLeft);
+    bar.style.width = pct + '%';
+    if(pct <= 10){ disp.className='timer-display danger'; bar.style.background='var(--red)'; }
+    else if(pct <= 25){ disp.className='timer-display warn'; bar.style.background='var(--amber)'; }
+    else { disp.className='timer-display'; bar.style.background='linear-gradient(90deg,var(--green),var(--cyan))'; }
+  }
+
+  function startTimer(){
+    if(timerRunning || timeLeft <= 0) return;
+    timerRunning = true;
+    timerInterval = setInterval(()=>{
+      if(timeLeft > 0){
+        timeLeft--;
+        updateTimerUI();
+        if(timeLeft === 300){ showToast('⏱ 5 minutes remaining!','warn'); addDashAlert('5 minutes remaining.','warn'); }
+        if(timeLeft === 60){ showToast('⏱ 1 minute left!','error'); addDashAlert('1 minute remaining!','error'); }
+        if(timeLeft === 0){
+          timerRunning = false;
+          clearInterval(timerInterval);
+          showToast('🚨 Time is up! Exam ended.','error',6000);
+          addDashAlert('Exam timer expired. Session ended.','error');
+          if(monitoringActive) stopMonitoring();
+        }
+      }
+    }, 1000);
+  }
+
+  function pauseTimer(){ timerRunning = false; clearInterval(timerInterval); }
+
+  function resetTimer(){ pauseTimer(); timeLeft = TOTAL; updateTimerUI(); }
+
+  updateTimerUI();
+
+  /* =====================================================
+     MODULE 9: STATUS BADGE HELPER
+  ===================================================== */
+  function updateStatusBadge(id, color, label){
+    const el = document.getElementById(id);
+    if(!el) return;
+    const dotMap = { green:'dot-green', amber:'dot-amber', red:'dot-red', cyan:'dot-green' };
+    el.className = `badge badge-${color}`;
+    el.innerHTML = `<span class="dot ${dotMap[color]||'dot-green'}"></span> ${label}`;
+  }
+
+  /* =====================================================
+     MODULE 10: SIMULATE ALERT (Feature Demo Button)
+  ===================================================== */
+  const alertMsgs = [
+    {msg:'Multiple faces detected in frame!', type:'error'},
+    {msg:'Gaze deviation — student looking away from screen.', type:'warn'},
+    {msg:'Audio anomaly — possible speech detected.', type:'warn'},
+    {msg:'Rapid eye movement pattern flagged.', type:'warn'},
+    {msg:'Unauthorized object detected near face.', type:'error'},
+    {msg:'Student body posture anomaly detected.', type:'warn'},
+    {msg:'Screen glare detected — possible phone use.', type:'error'},
+  ];
+  let alertIdx = 0;
+  function triggerFakeAlert(){
+    const a = alertMsgs[alertIdx % alertMsgs.length];
+    alertIdx++;
+    addFeatAlert(a.msg, a.type);
+    showToast(a.msg, a.type);
+  }
+
+  /* =====================================================
+     MODULE 11: LOGIN
+  ===================================================== */
+  function doLogin(){
+    const u = document.getElementById('username');
+    const p = document.getElementById('password');
+    const uErr = document.getElementById('username-error');
+    const pErr = document.getElementById('password-error');
+    let valid = true;
+    u.classList.remove('error'); uErr.classList.remove('show');
+    p.classList.remove('error'); pErr.classList.remove('show');
+    if(!u.value.trim() || u.value.trim().length < 3){ u.classList.add('error'); uErr.classList.add('show'); valid=false; }
+    if(!p.value || p.value.length < 4){ p.classList.add('error'); pErr.classList.add('show'); valid=false; }
+    if(!valid) return;
+    document.getElementById('login-form-area').style.display = 'none';
+    document.getElementById('login-success').style.display = 'block';
+    setTimeout(()=>{
+      document.getElementById('dashboard').scrollIntoView({behavior:'smooth'});
+      document.getElementById('login-form-area').style.display = 'block';
+      document.getElementById('login-success').style.display = 'none';
+      showToast('Welcome, ' + u.value.trim() + '! Dashboard ready.', 'info');
+      addDashAlert('Student "' + u.value.trim() + '" authenticated successfully.', 'info');
+      u.value = ''; p.value = '';
+    }, 1800);
+  }
+  document.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && (document.activeElement.id === 'username' || document.activeElement.id === 'password')) doLogin();
+  });
+
+  /* =====================================================
+     MODULE 12: CONTACT FORM
+  ===================================================== */
+  function submitContact(){
+    const fields = [
+      ['c-name','c-name-err', v=>v.trim().length>0],
+      ['c-email','c-email-err', v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)],
+      ['c-subject','c-subject-err', v=>v.trim().length>0],
+      ['c-message','c-message-err', v=>v.trim().length>=10]
+    ];
+    let valid = true;
+    fields.forEach(([id,errId,test])=>{
+      const el = document.getElementById(id);
+      const err = document.getElementById(errId);
+      el.classList.remove('error'); err.classList.remove('show');
+      if(!test(el.value)){ el.classList.add('error'); err.classList.add('show'); valid=false; }
+    });
+    if(!valid) return;
+    document.getElementById('contact-form-body').style.display = 'none';
+    document.getElementById('contact-success').style.display = 'block';
+  }
+
+  function resetContact(){
+    document.getElementById('contact-form-body').style.display = 'block';
+    document.getElementById('contact-success').style.display = 'none';
+    ['c-name','c-email','c-subject','c-message'].forEach(id=>document.getElementById(id).value='');
+  }
+
+  /* =====================================================
+     MODULE 13: PERIODIC AMBIENT EVENTS (Realistic simulation)
+  ===================================================== */
+  setInterval(()=>{
+    if(monitoringActive && Math.random() > 0.78){
+      const evts = [
+        {msg:'Normal behavior pattern — no anomalies.',type:'info'},
+        {msg:'Face confidence: 96.4% — identity verified.',type:'info'},
+        {msg:'Eye tracking nominal — gaze within screen bounds.',type:'info'},
+        {msg:'Audio level: 0.2 dB — background noise only.',type:'info'},
+        {msg:'Behavior score: 94/100 — clean session.',type:'info'},
+        {msg:'Keystroke dynamics within normal range.',type:'info'},
+        {msg:'Mouse movement pattern: normal.',type:'info'},
+      ];
+      const ev = evts[Math.floor(Math.random()*evts.length)];
+      addDashAlert(ev.msg, ev.type);
+    }
+  }, 15000);
+
+  // Kick off gaze tracking on load (non-intrusive)
+  setTimeout(()=>{ startGazeTracking(); }, 500);
+
+  /* =====================================================
+     INIT: Welcome log entry
+  ===================================================== */
+  addDashAlert('ProctorAI initialized. All systems nominal. Click "Start Monitoring" to begin.', 'info');
+
+</script>
+</body>
+</html>
